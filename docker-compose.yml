@@ -1,0 +1,109 @@
+version: '3.9'
+
+services:
+  # Jenkins Master
+  jenkins:
+    image: jenkins/jenkins:lts-jdk11
+    container_name: jenkins-master
+    ports:
+      - "8080:8080"      # Jenkins UI
+      - "50000:50000"    # Jenkins Agent communication
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock  # Docker-in-Docker
+      - /usr/bin/docker:/usr/bin/docker
+    environment:
+      JENKINS_OPTS: "--httpPort=8080"
+      JAVA_OPTS: "-Xmx512m -Xms512m"
+    networks:
+      - automation-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Python Automation Application
+  python-automation-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: python-automation-dev
+    image: python-automation:latest
+    volumes:
+      - ./python_automation:/app/python_automation
+      - ./logs:/app/logs
+    environment:
+      ENVIRONMENT: dev
+      PYTHONUNBUFFERED: 1
+    networks:
+      - automation-network
+    restart: unless-stopped
+
+  # PostgreSQL Database (for logging/results storage)
+  postgres:
+    image: postgres:15-alpine
+    container_name: automation-postgres
+    environment:
+      POSTGRES_USER: automation_user
+      POSTGRES_PASSWORD: automation_password
+      POSTGRES_DB: automation_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - automation-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U automation_user -d automation_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis (for caching/queue management)
+  redis:
+    image: redis:7-alpine
+    container_name: automation-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - automation-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ELK Stack for logging (optional)
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.0.0
+    container_name: automation-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - automation-network
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+    driver: local
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  elasticsearch_data:
+    driver: local
+
+networks:
+  automation-network:
+    driver: bridge

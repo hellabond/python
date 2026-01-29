@@ -1,0 +1,32 @@
+# Python Dependencies for python_automation project
+# Install with: pip install -r requirements.txt
+
+# Database
+mysql-connector-python==8.0.33
+
+# HTTP Requests & Web
+requests==2.31.0
+beautifulsoup4==4.12.0
+lxml==4.9.3
+
+# Data Processing
+pandas==2.0.0
+numpy==1.24.3
+
+# Cloud & Infrastructure
+kubernetes==26.0.0
+
+# Utilities
+pyqrcode==1.4.2
+pyperclip==1.8.2
+pyttsx3==2.90
+PyPDF2==3.0.1
+python-dotenv==1.0.0
+
+# Machine Learning (for NEWS.py)
+scikit-learn==1.3.0
+
+# Development Tools
+black==23.7.0
+pylint==2.17.5
+pytest==7.4.0
